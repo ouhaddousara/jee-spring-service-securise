@@ -1,0 +1,35 @@
+"""User management (step 7 of the assignment). Everything else goes through Jersey (/api)."""
+type Query {
+    utilisateurs: [Utilisateur!]!
+    utilisateur(id: ID!): Utilisateur
+}
+
+type Mutation {
+    creerUtilisateur(input: UtilisateurCreation!): Utilisateur!
+    modifierUtilisateur(id: ID!, input: UtilisateurModification!): Utilisateur!
+    definirStatutUtilisateur(id: ID!, actif: Boolean!): Utilisateur!
+    affecterProfils(id: ID!, profils: [String!]!): Utilisateur!
+    supprimerUtilisateur(id: ID!): Boolean!
+}
+
+type Utilisateur {
+    id: ID!
+    username: String!
+    email: String!
+    actif: Boolean!
+    dateCreation: String!
+    profils: [String!]!
+}
+
+input UtilisateurCreation {
+    username: String!
+    email: String!
+    motDePasse: String!
+    actif: Boolean
+    profils: [String!]
+}
+
+input UtilisateurModification {
+    email: String
+    motDePasse: String
+}
