@@ -1,0 +1,36 @@
+# Personal documents (never versioned)
+GUIDE-*.md
+CADRAGE-*.md
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Backend
+backend/target/
+*.class
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# LaTeX build output
+docs/rapport/*.aux
+docs/rapport/*.log
+docs/rapport/*.out
+docs/rapport/*.toc
+docs/rapport/*.lof
+docs/rapport/*.synctex.gz
+docs/rapport/*.fls
+docs/rapport/*.fdb_latexmk
+docs/rapport/*.bbl
+docs/rapport/*.blg
+docs/rapport/main.pdf
