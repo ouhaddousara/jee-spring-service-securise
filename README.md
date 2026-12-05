@@ -32,8 +32,7 @@ Application de gestion des **utilisateurs, profils et droits**, réalisée pour 
 9. [Structure du dépôt](#9-structure-du-dépôt)
 10. [Dépannage](#10-dépannage)
 11. [Limites connues et pistes](#11-limites-connues-et-pistes)
-12. [Conventions de contribution](#12-conventions-de-contribution)
-13. [Rapport](#13-rapport)
+12. [Rapport](#12-rapport)
 
 ## 1. Ce que fait le projet
 
@@ -71,7 +70,7 @@ Couches du backend (`ma.fstt.profils`) : `domain` (entités), `repository`, `ser
 
 ## 3. Décisions de conception
 
-Chaque ligne est détaillée, avec ses limites, dans le [rapport](#13-rapport).
+Chaque ligne est détaillée, avec ses limites, dans le [rapport](#12-rapport).
 
 | Sujet | Choix | Pourquoi |
 |---|---|---|
@@ -219,14 +218,10 @@ docs/rapport/   rapport LaTeX (main.tex, chapitres/, figures/)
 | Pas de HTTPS en local ni de refresh token | TLS devant l'API ; refresh token avec rotation |
 | « Mon compte » affiche `FACTOR_PASSWORD` et `FACTOR_BEARER` parmi les droits | Filtrer ces autorités (marqueurs de Spring Security 7, sans effet sur l'autorisation) |
 
-## 12. Conventions de contribution
-
-Commits en anglais, au format [Conventional Commits](https://www.conventionalcommits.org/), un par couche : `chore:`, `feat(domain):`, `feat(repository):`, `feat(service):`, `feat(security):`, `feat(api):`, `feat(graphql):`, `feat(frontend):`, `test:`, `docs:`, `docs(report):`. Avant tout commit, `git status --short` et une recherche de motifs de secrets (`password`, `secret`, `jwt`, `bearer`) : seuls des noms de variables doivent apparaître, jamais de valeur.
-
-## 13. Rapport
+## 12. Rapport
 
 Le rapport complet (conception, décisions, sécurité, tests, incidents, limites) est dans [`docs/rapport/rapport-atelier-6.pdf`](docs/rapport/rapport-atelier-6.pdf). Ses sources LaTeX : `docs/rapport/main.tex` et `docs/rapport/chapitres/`.
 
 ---
 
-Sara Ouhaddou, cycle ingénieur LSI, FST Tanger · Encadrant : Pr. Lotfi Elaachak
+Sara Ouhaddou, cycle ingénieur LSI, FST Tanger · 
