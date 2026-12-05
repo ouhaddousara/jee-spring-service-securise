@@ -1,0 +1,69 @@
+\chapter{Conception}\label{chap:conception}
+
+\section{Diagramme de classes}
+Le modèle compte trois entités. Un utilisateur possède plusieurs profils ; un profil regroupe plusieurs
+droits ; un droit peut appartenir à plusieurs profils. Les deux associations sont donc de type
+\emph{plusieurs-à-plusieurs}.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[
+  cls/.style={rectangle split,rectangle split parts=2,draw=atlasteal,thick,fill=atlasteal!6,
+              font=\small,text width=4.1cm,inner sep=5pt,rectangle split part fill={atlasteal!85,atlasteal!6}},
+  >=Stealth]
+  \node[cls] (u) at (0,0) {\textcolor{black}{\textbf{Utilisateur}}
+    \nodepart{second}\ttfamily\footnotesize id : Long\\ username : String\\ email : String\\ motDePasse : String\\ actif : boolean\\ dateCreation : Instant};
+  \node[cls] (p) at (6.2,0) {\textcolor{black}{\textbf{Profil}}
+    \nodepart{second}\ttfamily\footnotesize id : Long\\ nom : String\\ description : String};
+  \node[cls] (d) at (12.4,0) {\textcolor{black}{\textbf{Droit}}
+    \nodepart{second}\ttfamily\footnotesize id : Long\\ code : String\\ description : String};
+  \draw[thick] (u.east) -- node[above,font=\footnotesize]{profils} node[below,font=\footnotesize]{N \qquad N} (p.west);
+  \draw[thick] (p.east) -- node[above,font=\footnotesize]{droits} node[below,font=\footnotesize]{N \qquad N} (d.west);
+\end{tikzpicture}
+\caption{Diagramme de classes du domaine}\label{fig:classes}
+\end{figure}
+
+\begin{decision}[Décision : les droits sont une table, pas une énumération]
+Une énumération Java fige les droits au moment de la compilation. En table, un administrateur peut composer
+un nouveau profil à partir des droits existants sans toucher au code, et l'écran « Droits » du frontend lit
+la même source que la base. Le prix : les \emph{codes} de droits utilisés par \code{@PreAuthorize}
+(\code{USER\_READ}, \code{PROFIL\_WRITE}\ldots) restent écrits dans le code et doivent exister en base ; ils sont
+semés par la migration \code{V2}.
+\end{decision}
+
+\section{Profils et droits de départ}
+Trois profils sont fournis par la migration \code{V2}, avec cinq droits.
+
+\begin{table}[htbp]\centering\small
+\caption{Droits accordés à chaque profil (migration V2)}\label{tab:droits}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Droit & ADMIN & GESTIONNAIRE & LECTEUR \\
+\midrule
+\code{USER\_READ} & oui & oui & oui \\
+\code{USER\_WRITE} & oui & oui & non \\
+\code{PROFIL\_READ} & oui & oui & oui \\
+\code{PROFIL\_WRITE} & oui & non & non \\
+\code{DROIT\_READ} & oui & oui & non \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Règles métier}
+Les règles qui protègent contre l'élévation de privilèges sont portées par la \textbf{couche service}, pas par
+l'interface : un client qui contourne l'écran se heurte aux mêmes règles.
+
+\begin{table}[htbp]\centering\small
+\caption{Règles métier de la couche service}\label{tab:regles}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Règle & Raison \\
+\midrule
+Seul un ADMIN attribue des profils (y compris à la création) & Un gestionnaire ne peut pas se donner ou donner des droits qu'il n'a pas \\
+Seul un ADMIN agit sur un compte ADMIN & Empêche de désactiver ou de reprendre la main sur un administrateur \\
+Personne ne se supprime, ne se désactive ni ne change ses propres profils & Évite l'auto-verrouillage et l'auto-promotion \\
+Le profil ADMIN ne peut être ni modifié ni supprimé & Garde toujours un profil complet disponible \\
+Un profil encore attribué ne peut pas être supprimé & Évite les comptes sans profil par accident \\
+Nom d'utilisateur et e-mail uniques & Contraintes aussi posées en base (\code{UNIQUE}) \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,31 @@
+\chapter{Gestion de version}\label{chap:git}
+
+\section{Convention de commits}
+Les messages suivent la convention \emph{Conventional Commits}, en anglais, avec un commit par couche, dans
+l'ordre de construction de l'application.
+
+\begin{table}[htbp]\centering\small
+\caption{Découpage des commits par couche}\label{tab:commits}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Préfixe & Contenu \\
+\midrule
+\code{chore:} & squelette, configuration, \code{.gitignore}, scripts, collection Postman \\
+\code{feat(domain):} & entités JPA et migrations Flyway \\
+\code{feat(repository):} & interfaces Spring Data \\
+\code{feat(service):} & services, DTO, règles métier \\
+\code{feat(security):} & JWT, autorisation, CORS \\
+\code{feat(api):} & ressources Jersey \\
+\code{feat(graphql):} & schéma et contrôleur GraphQL \\
+\code{feat(frontend):} & application Angular \\
+\code{test:} & tests du backend \\
+\code{docs:}, \code{docs(report):} & README ; rapport et captures \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Contrôle des secrets avant le premier commit}
+Avant le premier commit, une recherche de motifs sensibles (\code{password}, \code{secret}, \code{jwt},
+\code{bearer}, \code{client\_secret}) est menée dans les sources, les scripts et la collection Postman ; elle
+doit ne trouver que des \emph{noms} de variables, jamais de valeur. Chaque capture est relue : ni mot de
+passe, ni jeton. Les dossiers \code{node\_modules}, \code{target} et \code{dist} sont ignorés.

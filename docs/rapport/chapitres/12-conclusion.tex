@@ -1,0 +1,9 @@
+\chapter{Conclusion}
+L'atelier aboutit à une application complète : un domaine à trois entités, un schéma versionné, des services
+qui portent les règles métier, une API REST Jersey, une API GraphQL pour les utilisateurs, une sécurité par
+jeton avec autorisation à deux niveaux, et un frontend Angular qui reflète les droits de chaque compte. Le
+backend passe ses \nbTests{} tests, et le parcours dans le navigateur est illustré par des captures.
+
+Deux enseignements. \textbf{La sécurité vit côté serveur} : l'interface masque, le service décide. Et
+\textbf{un choix de sécurité se justifie par ses limites} : le CSRF désactivé, le jeton dans
+\code{sessionStorage} et le HS256 sont défendables parce que leurs conditions de validité sont écrites.

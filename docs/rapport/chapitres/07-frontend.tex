@@ -1,0 +1,57 @@
+\chapter{Frontend Angular}\label{chap:frontend}
+
+\section{Structure}
+L'application Angular 22 est composée de composants autonomes (sans modules), de signaux pour l'état et d'un
+mode sans \code{zone.js}. Les écrans sont chargés à la demande (routes paresseuses). Six écrans : connexion,
+« Mon compte », utilisateurs, profils, droits et « accès refusé ».
+
+\begin{table}[htbp]\centering\small
+\caption{Éléments clés du frontend}\label{tab:front}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Élément & Rôle \\
+\midrule
+\code{AuthService} & Tient la session, lit l'expiration dans le jeton, nettoie à la déconnexion \\
+Intercepteur HTTP & Ajoute \code{Authorization: Bearer} aux appels vers l'API \emph{uniquement} ; sur une 401, termine la session \\
+Gardes de route & \code{authGuard} (connecté) et \code{droitGuard} (droit exigé) \\
+\code{ApiService} & Appels REST Jersey (compte, droits, profils) \\
+\code{GraphqlService} & Un \code{POST /graphql} par opération ; lit le tableau \code{errors} d'une réponse 200 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{decision}[Décision : où garder le jeton]
+Le jeton est conservé en \textbf{mémoire}, doublé dans \code{sessionStorage} pour survivre à un rechargement de
+page ; il disparaît à la fermeture de l'onglet. Pas de \code{localStorage} (persistant), pas de cookie.
+Le compromis est dit en clair : un script injecté dans la page (XSS) pourrait lire \code{sessionStorage}. Les
+défenses sont l'échappement automatique des gabarits Angular et l'absence de contenu HTML brut dans
+l'application. Un cookie \code{HttpOnly} supprimerait ce risque mais ramènerait le CSRF.
+\end{decision}
+
+Les gardes de route \textbf{masquent} des écrans ; elles ne sont pas la sécurité. Le serveur contrôle le même
+droit à chaque appel, et c'est ce contrôle qui compte.
+
+\section{Parcours dans le navigateur}
+Les captures suivantes prises sur l'application en fonctionnement.
+Le compte \code{admin} voit tout (figure~\ref{fig:login} puis~\ref{fig:accueil}).
+
+\figpair{04-login}{Écran de connexion}{fig:login}{05-accueil-admin}{« Mon compte » connecté en \texttt{admin}}{fig:accueil}
+
+Les écrans « Utilisateurs » (GraphQL) et « Profils » (REST) montrent les deux API côte à côte. Dans la
+liste des utilisateurs, le compte courant est signalé « (vous) » ; le profil ADMIN est marqué « protégé »
+(pas de bouton Modifier ni Supprimer).
+
+\figpair{06-utilisateurs-admin}{Utilisateurs vus par \texttt{admin}}{fig:utilisateurs}{07-creation-utilisateur}{Après la création du compte \texttt{test}}{fig:creation}
+
+\figc{08-profils-admin}{Profils vus par \texttt{admin} : ADMIN protégé, formulaire de création}{fig:profils}
+
+\section{Droits différents, écrans différents}
+Avec le compte \code{lecteur}, le menu ne propose pas « Droits », qu'il n'a pas le droit de lire. Un écran
+« Accès refusé » est affiché lorsqu'un utilisateur ouvre une page pour laquelle il n'a pas le droit
+(figures~\ref{fig:lecteur} et~\ref{fig:refuse}). Le compte \code{gestionnaire} voit le formulaire de création, mais sans choix de profils : une note indique
+que seul un administrateur peut en attribuer (figure~\ref{fig:gestionnaire}). Enfin, un mauvais mot de passe
+donne un message volontairement générique (figure~\ref{fig:echec}).
+
+\figpair{09-lecteur-lecture-seule}{« Mon compte » du compte \texttt{lecteur}}{fig:lecteur}{10-acces-refuse}{Écran « Accès refusé » affiché pour \texttt{lecteur}}{fig:refuse}
+
+\figpair{11-echec-connexion}{Échec de connexion : message générique}{fig:echec}{12-gestionnaire}{Écran « Utilisateurs » vu par \texttt{gestionnaire}}{fig:gestionnaire}

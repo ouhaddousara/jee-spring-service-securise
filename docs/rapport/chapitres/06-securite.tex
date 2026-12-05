@@ -1,0 +1,80 @@
+\chapter{Sécurité}\label{chap:securite}
+
+\section{Authentification par jeton JWT}
+La connexion se fait par \code{POST /api/auth/login}. Le service valide la saisie, vérifie que le compte
+n'est pas verrouillé, puis demande à Spring Security d'authentifier. En cas de succès, un jeton signé est
+émis ; en cas d'échec, la réponse est toujours la même (\emph{Identifiants invalides}), que le compte
+n'existe pas, que le mot de passe soit faux ou que le compte soit désactivé. Cela empêche de deviner quels
+noms d'utilisateur existent (figure~\ref{fig:echec}).
+
+\begin{table}[htbp]\centering\small
+\caption{Le jeton d'accès}\label{tab:jeton}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Élément & Choix \\
+\midrule
+Algorithme & HS256 (clé symétrique, 32 octets minimum, contrôlé au démarrage) \\
+Émetteur et sujet & URL de l'émetteur, nom d'utilisateur \\
+Durée & 30 minutes, pas de jeton de rafraîchissement \\
+Contenu utile & une liste \code{authorities} : \code{ROLE\_<PROFIL>} et les codes de droits \\
+Validation côté API & signature, expiration et émetteur (Spring Security, Resource Server) \\
+Origine de la clé & variable d'environnement \code{JWT\_SECRET}, jamais dans le dépôt \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{decision}[Décision : HS256 et une seule application]
+HS256 signe et vérifie avec la même clé : c'est adapté quand un seul service émet \emph{et} consomme les
+jetons, ce qui est le cas ici. Une architecture avec plusieurs services vérificateurs demanderait une
+signature asymétrique (RS256 ou ES256) pour ne pas diffuser la clé de signature. Le choix est documenté
+plutôt que caché.
+\end{decision}
+
+\section{Autorisation à deux niveaux}
+\begin{enumerate}
+  \item \textbf{Niveau 1, les URL.} La chaîne de filtres déclare, pour chaque chemin et méthode HTTP, le
+  droit exigé (tableau~\ref{tab:rest}). Tout chemin non déclaré est refusé (\code{denyAll}).
+  \item \textbf{Niveau 2, les services.} Chaque méthode des interfaces de service porte un
+  \code{@PreAuthorize} (par exemple \code{hasAuthority('USER\_WRITE')}, ou \code{hasRole('ADMIN')} pour
+  l'affectation de profils et la suppression d'un utilisateur).
+\end{enumerate}
+Pourquoi deux niveaux ? Les routes GraphQL partagent une seule URL (\code{/graphql}) : le niveau~1 y vérifie
+seulement que l'on est authentifié, et c'est le niveau~2 qui distingue lecture, écriture et administration.
+Une erreur dans l'un des deux niveaux ne suffit pas à ouvrir un accès.
+
+\section{CORS et sessions}
+Angular (port 4200) appelle l'API (port 8082) : ce sont deux origines différentes, donc le navigateur applique
+le CORS. La politique est volontairement étroite : origines listées explicitement (par défaut
+\code{http://localhost:4200}), méthodes \code{GET}, \code{POST}, \code{PUT}, \code{DELETE}, \code{OPTIONS},
+en-têtes \code{Authorization}, \code{Content-Type} et \code{Accept}, et \textbf{sans identifiants}
+(\code{allowCredentials=false}) puisque le jeton voyage dans un en-tête, pas dans un cookie. Une origine
+« joker » est refusée au démarrage de l'application.
+
+Il n'y a \textbf{aucune session serveur} (politique sans état). C'est la réponse à la note du sujet sur les
+sessions : l'API ne conserve rien entre deux requêtes, et chaque requête porte son jeton.
+
+\begin{decision}[Décision : CSRF désactivé en connaissance de cause]
+La protection CSRF défend contre un site tiers qui profite d'un \emph{cookie envoyé automatiquement} par le
+navigateur. Ici il n'y a pas de cookie de session : le navigateur n'envoie jamais le jeton de lui-même, c'est
+le code Angular qui l'ajoute à chaque appel. Il n'y a donc rien sur quoi une requête étrangère puisse
+s'appuyer, et le CSRF est désactivé. Cette décision devient fausse le jour où le jeton passerait dans un
+cookie : il faudrait alors réactiver la protection.
+\end{decision}
+
+\section{Autres mesures}
+\begin{itemize}
+  \item \textbf{Mots de passe} : haché BCrypt de coût 12 ; longueur imposée entre 12 et 64 caractères.
+  \item \textbf{Anti-force-brute} : après 5 échecs sur un même nom, la connexion est refusée 15 minutes
+  (réponse 429). Le compteur est tenu par nom saisi, qu'il existe ou non, pour ne rien révéler.
+  \item \textbf{En-tête de politique de contenu} : \code{default-src 'none'; frame-ancestors 'none'} sur les
+  réponses de l'API, qui ne sert que du JSON.
+  \item \textbf{Erreurs} : jamais de trace ni de nom de classe côté client (chapitre~\ref{chap:services}).
+  \item \textbf{Secrets} : variables d'environnement ou saisie masquée ; recherche de motifs de secrets avant
+  le premier commit (chapitre~\ref{chap:git}).
+\end{itemize}
+
+\begin{limite}
+Le contrôle de sécurité des URL et des services est vérifié par des tests automatisés (chapitre~\ref{chap:tests}).
+En revanche, aucun test d'intrusion ni audit externe n'a été mené : ce rapport ne promet pas que l'application
+est « sûre », seulement que les mécanismes décrits sont en place et testés comme indiqué.
+\end{limite}

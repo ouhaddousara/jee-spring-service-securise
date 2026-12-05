@@ -1,0 +1,211 @@
+% Atelier JEE 6 - Application Spring orientee service securisee (Jersey, JWT, GraphQL, Angular)
+% Compile (WSL):  latexmk -pdf -interaction=nonstopmode main.tex
+% Chapters are in chapitres/, pictures in figures/. Pictures are the author's own screenshots.
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{pdflscape}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{shapes.multipart,arrows.meta,calc,positioning,fit,backgrounds}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+
+% ---------- Identity (check these lines) ----------
+\newcommand{\auteur}{Sara Ouhaddou}
+\newcommand{\encadrant}{Pr.~Lotfi Elaachak}
+\newcommand{\dateRapport}{D\'ecembre 2026}
+\newcommand{\depot}{jee-spring-service-securise}
+% Total read on the author's Maven capture 01-mvn-verify.png (Tests run: 68, Failures: 0, Errors: 0, Skipped: 0).
+\newcommand{\nbTests}{68}
+% Frontend (Vitest) total: 21 passed when run by the assistant; to be replaced by the author's own run if different.
+\newcommand{\nbTestsFront}{21}
+
+% ---------- Colors (same identity as the previous workshops) ----------
+\definecolor{atlasteal}{HTML}{0F6E66}
+\definecolor{atlassaffron}{HTML}{E9A820}
+\definecolor{atlasink}{HTML}{12201E}
+\definecolor{codebg}{HTML}{F5F8F7}
+
+\hypersetup{colorlinks=true,linkcolor=atlasteal,urlcolor=atlasteal,citecolor=atlasteal}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\headheight}{14pt}
+\captionsetup{font=small,labelfont={bf,color=atlasteal},labelsep=period}
+
+% ---------- Headers ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{atlasteal}{Atelier JEE 6 --- Spring orient\'e service}}
+\fancyhead[R]{\small\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Chapter style ----------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{atlasink}}
+  {\small\textcolor{atlassaffron}{\MakeUppercase{Chapitre}~\thechapter}}{6pt}
+  {\Huge}[\vspace{2pt}\textcolor{atlasteal}{\titlerule[2pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{24pt}
+\titleformat{\section}{\Large\bfseries\color{atlasteal}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{atlasink}}{\thesubsection}{0.6em}{}
+
+% ---------- Listings (the literate list lets accented letters and guillemets through) ----------
+\lstdefinestyle{atlas}{
+  basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{codebg},
+  keywordstyle=\color{atlasteal}\bfseries, commentstyle=\color{gray}\itshape,
+  stringstyle=\color{orange!70!black}, frame=single, rulecolor=\color{atlasteal!40},
+  breaklines=true, breakatwhitespace=false, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, xleftmargin=4pt, xrightmargin=4pt, aboveskip=8pt, belowskip=6pt,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ç}{{\c c}}1 {ô}{{\^o}}1
+           {î}{{\^i}}1 {’}{{'}}1 {·}{{\textperiodcentered}}1 {…}{{\ldots}}1 {→}{{\ensuremath{\rightarrow}}}1 {û}{{\^u}}1 {ù}{{\`u}}1 {É}{{\'E}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1}
+\lstset{style=atlas}
+
+% ---------- Figure with fallback frame when the screenshot is not there yet ----------
+% \fig{file-without-extension}{caption}{label}   (normal height)
+% \figc{file-without-extension}{caption}{label}  (compact height, for the many interface screens)
+% Looks for figures/<file>.png, then .jpg, then .jpeg.
+\newcommand{\figimage}[2]{\includegraphics[width=\linewidth,height=#1\textheight,keepaspectratio]{#2}}
+\newcommand{\figgen}[4]{%
+  \begin{figure}[htbp]\centering
+  \IfFileExists{figures/#2.png}{\figimage{#1}{figures/#2.png}}{%
+  \IfFileExists{figures/#2.jpg}{\figimage{#1}{figures/#2.jpg}}{%
+  \IfFileExists{figures/#2.jpeg}{\figimage{#1}{figures/#2.jpeg}}{%
+    \fbox{\parbox[c][4.5cm][c]{0.92\linewidth}{\centering\itshape Capture à insérer : figures/#2.png}}}}}
+  \caption{#3}\label{#4}
+  \end{figure}}
+\newcommand{\fig}[3]{\figgen{0.34}{#1}{#2}{#3}}
+\newcommand{\figc}[3]{\figgen{0.26}{#1}{#2}{#3}}
+
+% \figpair{file1}{caption1}{label1}{file2}{caption2}{label2}
+% Two screens side by side in one float; each keeps its own caption, number and list entry.
+\newcommand{\figslot}[1]{%
+  \IfFileExists{figures/#1.png}{\includegraphics[width=\linewidth,height=0.26\textheight,keepaspectratio]{figures/#1.png}}{%
+  \IfFileExists{figures/#1.jpg}{\includegraphics[width=\linewidth,height=0.26\textheight,keepaspectratio]{figures/#1.jpg}}{%
+  \IfFileExists{figures/#1.jpeg}{\includegraphics[width=\linewidth,height=0.26\textheight,keepaspectratio]{figures/#1.jpeg}}{%
+    \fbox{\parbox[c][3.4cm][c]{0.88\linewidth}{\centering\itshape\small Capture à insérer : figures/#1.png}}}}}}
+\newcommand{\figpair}[6]{%
+  \begin{figure}[htbp]\centering
+  \begin{minipage}[t]{0.485\linewidth}\centering\figslot{#1}\captionof{figure}{#2}\label{#3}\end{minipage}\hfill
+  \begin{minipage}[t]{0.485\linewidth}\centering\figslot{#4}\captionof{figure}{#5}\label{#6}\end{minipage}
+  \end{figure}}
+
+% ---------- Call-out boxes ----------
+\newtcolorbox{decision}[1][Décision]{breakable,colback=atlasteal!6,colframe=atlasteal,
+  fonttitle=\bfseries,title={#1},left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newtcolorbox{limite}[1][Limite assumée]{breakable,colback=atlassaffron!10,colframe=atlassaffron!85!black,
+  fonttitle=\bfseries,title={#1},left=6pt,right=6pt,top=4pt,bottom=4pt}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\termeA}[1]{\textit{#1}}
+
+\begin{document}
+
+% ---------- Cover ----------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[atlasink] (current page.north west) rectangle ([yshift=-11.2cm]current page.north east);
+  \fill[atlasteal] ([yshift=-11.2cm]current page.north west) rectangle ([yshift=-11.5cm]current page.north east);
+  \fill[atlassaffron] ([yshift=-11.2cm]current page.north west) rectangle ([xshift=5cm,yshift=-11.5cm]current page.north west);
+\end{tikzpicture}
+\vspace*{1.2cm}
+{\color{white}
+{\small\textcolor{atlassaffron}{\bfseries FACULT\'E DES SCIENCES ET TECHNIQUES DE TANGER}}\\[2pt]
+{\small Cycle ing\'enieur LSI}\\[1.4cm]
+{\fontsize{30}{34}\selectfont\bfseries Atelier JEE 6\par}
+\vspace{6pt}
+{\Large Application Spring orient\'ee service, s\'ecuris\'ee\\ (Jersey, JWT, GraphQL, Angular)\par}
+}
+\vfill
+\begin{tabular}{@{}ll}
+\textbf{R\'ealis\'e par} & \auteur\\[4pt]
+\textbf{Encadrant} & \encadrant\\[4pt]
+\textbf{Module} & Java EE (Spring Boot, Spring Security, Jersey, GraphQL)\\[4pt]
+\textbf{D\'ep\^ot} & \texttt{\depot}\\[4pt]
+\textbf{Date} & \dateRapport
+\end{tabular}
+\vspace{1.5cm}
+\end{titlepage}
+
+\clearpage
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+Ce rapport présente une application de gestion des \textbf{utilisateurs, profils et droits}, bâtie en
+architecture orientée service : un backend \textbf{Spring Boot 4.2.0} (Spring Data JPA sur \textbf{MySQL 8},
+schéma versionné par \textbf{Flyway}, services annotés \code{@PreAuthorize}), une API REST \textbf{Jersey}
+pour l'authentification, les profils et les droits, une API \textbf{GraphQL} pour la gestion des utilisateurs,
+et un frontend \textbf{Angular 22}. L'authentification repose sur des \textbf{jetons JWT} signés (HS256),
+sans session serveur ; les origines autorisées sont déclarées explicitement (CORS).
+
+Le document explique les décisions plutôt que le code : pourquoi des droits en table plutôt qu'en
+énumération, pourquoi une autorisation à deux niveaux, pourquoi le CSRF est désactivé en connaissance de
+cause, pourquoi le jeton vit en mémoire et dans \code{sessionStorage}, et quelles règles métier empêchent
+une élévation de privilèges. Le backend est vérifié par \nbTests{} tests automatisés (aucun échec, relevé
+sur la capture du build Maven) ; le parcours dans le navigateur est illustré par les captures.
+Les écarts constatés et les limites assumées sont dits tels quels.
+
+\textbf{Mots-clés :} Spring Boot, Spring Security, JWT, Jersey, GraphQL, CORS, Angular, MySQL, Flyway.
+
+\clearpage
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+
+\input{chapitres/01-introduction}
+\input{chapitres/02-conception}
+\input{chapitres/03-environnement}
+\input{chapitres/04-persistance}
+\input{chapitres/05-services-api}
+\input{chapitres/06-securite}
+\input{chapitres/07-frontend}
+\input{chapitres/08-tests}
+\input{chapitres/09-incidents}
+\input{chapitres/10-git}
+\input{chapitres/11-limites}
+\input{chapitres/12-conclusion}
+
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Bibliographie}
+\bibitem{boot} VMware / Broadcom. \textit{Spring Boot Reference Documentation}. \url{https://docs.spring.io/spring-boot/}
+\bibitem{secu} VMware / Broadcom. \textit{Spring Security Reference} (OAuth 2.0 Resource Server, JWT, CORS). \url{https://docs.spring.io/spring-security/reference/}
+\bibitem{graphql} VMware / Broadcom. \textit{Spring for GraphQL Reference}. \url{https://docs.spring.io/spring-graphql/reference/}
+\bibitem{data} VMware / Broadcom. \textit{Spring Data JPA Reference}. \url{https://docs.spring.io/spring-data/jpa/reference/}
+\bibitem{jersey} Eclipse Foundation. \textit{Eclipse Jersey, User Guide}. \url{https://eclipse-ee4j.github.io/jersey/}
+\bibitem{flyway} Redgate. \textit{Flyway Documentation}. \url{https://documentation.red-gate.com/flyway}
+\bibitem{angular} Google. \textit{Angular Documentation}. \url{https://angular.dev/}
+\bibitem{rfc7519} M.~Jones, J.~Bradley, N.~Sakimura. \textit{JSON Web Token (JWT)}, RFC 7519, 2015. \url{https://www.rfc-editor.org/rfc/rfc7519}
+\bibitem{rfc8725} Y.~Sheffer, D.~Hardt, M.~Jones. \textit{JSON Web Token Best Current Practices}, RFC 8725, 2020. \url{https://www.rfc-editor.org/rfc/rfc8725}
+\bibitem{fetch} WHATWG. \textit{Fetch Standard, CORS protocol}. \url{https://fetch.spec.whatwg.org/}
+\bibitem{owaspcsrf} OWASP. \textit{Cross-Site Request Forgery Prevention Cheat Sheet}. \url{https://cheatsheetseries.owasp.org/}
+\bibitem{owaspauth} OWASP. \textit{Authentication Cheat Sheet}. \url{https://cheatsheetseries.owasp.org/}
+\bibitem{csp} W3C. \textit{Content Security Policy Level 3}. \url{https://www.w3.org/TR/CSP3/}
+\bibitem{conventional} \textit{Conventional Commits 1.0.0}. \url{https://www.conventionalcommits.org/}
+\bibitem{fowler} M.~Fowler. \textit{Patterns of Enterprise Application Architecture}, Addison-Wesley, 2002 (Service Layer, Data Transfer Object, Repository).
+\end{thebibliography}
+
+\clearpage
+\appendix
+\input{chapitres/annexes}
+
+\end{document}

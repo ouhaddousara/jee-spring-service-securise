@@ -1,0 +1,50 @@
+\chapter{Environnement}\label{chap:environnement}
+
+\section{Versions}
+Les versions du poste ont été relevées dans le terminal avant de commencer ; celles de Spring Boot et
+d'Angular viennent des fichiers \code{pom.xml} et \code{package.json}.
+
+\begin{table}[htbp]\centering\small
+\caption{Outils et versions}\label{tab:versions}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Outil & Version \\
+\midrule
+Système & Windows 11, PowerShell \\
+JDK & Temurin 17.0.18 \\
+Maven & 3.9.9 \\
+Spring Boot & 4.2.0 (Spring Security 7, Spring for GraphQL) \\
+Base de données & MySQL 8.0.46 \\
+Node.js / npm & Node 26 (voir chapitre~\ref{chap:incidents}) / npm 11 \\
+Angular & 22.3 \\
+IDE & IntelliJ IDEA \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Ports}
+L'API écoute sur le port \textbf{8082} et Angular sur \textbf{4200}. Le port 8080, habituel pour Spring, avait
+été occupé lors de l'atelier précédent ; pour ne pas retomber dans ce conflit, les ports sont fixés dès le
+départ dans les scripts, le README et ce rapport. Le port 8082 est visible sur la capture du démarrage
+(figure~\ref{fig:demarrage}).
+
+\section{Secrets}
+Aucun secret n'est versionné. Le fichier \code{application.properties} ne contient que des références
+(\code{\$\{DB\_PASSWORD\}}, \code{\$\{JWT\_SECRET\}}). Les scripts PowerShell demandent les mots de passe par
+une saisie masquée et ne les placent que dans des variables d'environnement du processus ; elles sont
+supprimées à la fin. La clé de signature des jetons est tirée au hasard à chaque lancement
+du script : un redémarrage de l'API invalide donc les jetons déjà émis, ce qui est le prix
+d'une clé qui n'existe nulle part ailleurs qu'en mémoire.
+
+\section{Organisation du dépôt}
+\begin{lstlisting}[caption={Arborescence du dépôt},label={lst:arbo}]
+jee-spring-service-securise/
+|-- backend/        Spring Boot (pom.xml, src/main, src/test)
+|   `-- src/main/java/ma/fstt/profils/
+|       |-- domain/ repository/ service/ security/
+|       `-- config/ api/ graphql/
+|-- frontend/       Angular (src/app, tests Vitest)
+|-- scripts/        creer-base, lancer-backend, lancer-frontend (PowerShell)
+|-- postman/        collection de requetes
+`-- docs/rapport/   ce rapport (main.tex, chapitres/, figures/)
+\end{lstlisting}

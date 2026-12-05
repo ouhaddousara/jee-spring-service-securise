@@ -1,0 +1,37 @@
+\chapter{Introduction et périmètre}
+
+\section{Contexte et objectif}
+L'atelier 6 demande de mettre en place une application Spring \emph{orientée service} et sécurisée : un
+backend qui expose des services, protégé par Spring Security, et un frontend qui les consomme. Le sujet
+(Pr.~Elaachak) comporte huit étapes, de l'analyse jusqu'à l'interface. Le thème retenu est la gestion des
+\textbf{utilisateurs, des profils et des droits} : c'est le cœur de toute application sécurisée, et il
+permet de montrer concrètement la différence entre être authentifié et être autorisé.
+
+\section{Les huit étapes du sujet et leur place dans le projet}
+\begin{table}[htbp]\centering\small
+\caption{Correspondance entre les étapes du sujet et le projet}\label{tab:etapes}
+\begin{tabularx}{\linewidth}{@{}clX@{}}
+\toprule
+\# & Étape du sujet & Réalisation \\
+\midrule
+1 & Diagramme de classes & Utilisateur, Profil, Droit (chapitre~\ref{chap:conception}) \\
+2 & Entités JPA & paquet \code{domain}, schéma Flyway \code{V1} (chapitre~\ref{chap:persistance}) \\
+3 & Couche repository & trois interfaces Spring Data (chapitre~\ref{chap:persistance}) \\
+4 & Couche service avec \code{@Autowired} & interfaces + implémentations, DTO (chapitre~\ref{chap:services}) \\
+5 & Spring Security par annotations & \code{@PreAuthorize} sur les services (chapitre~\ref{chap:securite}) \\
+6 & Contrôleur web service Jersey & authentification, profils, droits (chapitre~\ref{chap:services}) \\
+7 & Gestion des utilisateurs en GraphQL & schéma et contrôleur (chapitre~\ref{chap:services}) \\
+8 & Frontend Angular ou React & Angular 22 (chapitre~\ref{chap:frontend}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La note du sujet demande de traiter correctement les sessions et le CORS. La réponse tient en deux
+décisions expliquées au chapitre~\ref{chap:securite} : \textbf{aucune session serveur} (jeton JWT porté par
+l'en-tête \code{Authorization}) et \textbf{des origines CORS déclarées explicitement}, sans joker.
+
+\section{Hors périmètre}
+Le sujet cite JWT et OAuth~2.0 comme options. J'ai choisi \textbf{JWT} avec un formulaire de connexion :
+OAuth~2.0 aurait demandé un serveur d'autorisation ou un fournisseur externe, ce qui dépasse l'objet de
+l'atelier. Pas non plus de jeton de rafraîchissement ni de reprise de mot de passe par e-mail (voir les limites,
+chapitre~\ref{chap:limites}).

@@ -1,0 +1,75 @@
+\chapter{Services et API}\label{chap:services}
+
+\section{Couche service}
+Chaque service est une interface (\code{UtilisateurService}, \code{ProfilService}, \code{DroitService},
+\code{AuthService}) et une implémentation. Les dépendances sont injectées par un constructeur annoté
+\code{@Autowired}, comme le demande le sujet ; le constructeur évite aussi les champs modifiables et rend les
+tests unitaires simples (on passe des doubles à la main).
+
+Les services ne manipulent pas les entités vers l'extérieur : ils renvoient des \textbf{DTO} (des
+\code{record} Java). Raison : un DTO ne contient que ce que le client doit voir, donc jamais le mot de passe,
+et le contrat de l'API reste stable si les entités évoluent. La validation (Bean Validation) est portée par
+ces DTO, avec des messages en français ; elle est appelée explicitement dans le service pour qu'elle
+s'applique quel que soit le point d'entrée (REST ou GraphQL).
+
+\section{API REST avec Jersey}
+Jersey sert l'authentification, les profils et les droits, sous le préfixe \code{/api}.
+
+\begin{table}[htbp]\centering\small
+\caption{Points d'accès Jersey et droit exigé}\label{tab:rest}
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+Méthode et chemin & Droit exigé & Rôle \\
+\midrule
+\code{POST /api/auth/login} & aucun & Authentification, renvoie un jeton \\
+\code{GET /api/auth/me} & authentifié & Compte courant, profils et autorités \\
+\code{GET /api/droits} & \code{DROIT\_READ} & Liste des droits \\
+\code{GET /api/profils}, \code{/\{id\}} & \code{PROFIL\_READ} & Lecture des profils \\
+\code{POST}, \code{PUT}, \code{DELETE /api/profils} & \code{PROFIL\_WRITE} & Écriture des profils \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{decision}[Décision : Jersey en mode filtre, ressources fournies par Spring]
+Jersey est monté comme \emph{filtre} sous \code{/api}, et ses ressources sont des beans Spring enregistrés
+comme instances : Spring gère leur cycle de vie et leur injection, Jersey ne fait que distribuer les
+requêtes. Le mode filtre laisse aussi Spring Security traiter les réponses 401 et 403 sans que Jersey ne
+termine la réponse avant lui.
+
+Spring Boot 4 utilise Jackson~3 (paquet \code{tools.jackson}). Plutôt que de laisser Jersey embarquer son
+propre module JSON, j'ai exclu ses modules Jackson dans le \code{pom.xml} et écrit un petit
+\code{MessageBodyReader/Writer} qui s'appuie sur le \code{JsonMapper} de Spring Boot. Une seule version de
+Jackson est donc en jeu, et la découverte automatique de Jersey est coupée.
+\end{decision}
+
+Un unique \code{ExceptionMapper} traduit les exceptions en réponses HTTP : 400 (requête invalide), 401, 403,
+404, 409 (conflit ou opération interdite par une règle métier), 429 (trop de tentatives) et 500. Une erreur
+imprévue donne un 500 générique : la trace va dans le journal, \emph{jamais} dans la réponse.
+
+\section{Gestion des utilisateurs en GraphQL}
+L'étape 7 demande la gestion des utilisateurs en GraphQL. Le schéma expose deux requêtes (\code{utilisateurs},
+\code{utilisateur}) et cinq mutations (création, modification, changement de statut, affectation de profils,
+suppression). Le type \code{Utilisateur} ne contient \textbf{aucun champ de mot de passe} : le champ existe
+seulement dans les types d'entrée.
+
+\begin{lstlisting}[caption={Extrait du schéma GraphQL},label={lst:graphql}]
+type Query {
+    utilisateurs: [Utilisateur!]!
+    utilisateur(id: ID!): Utilisateur
+}
+type Mutation {
+    creerUtilisateur(input: UtilisateurCreation!): Utilisateur!
+    affecterProfils(id: ID!, profils: [String!]!): Utilisateur!
+    supprimerUtilisateur(id: ID!): Boolean!
+    # ... modifierUtilisateur, definirStatutUtilisateur
+}
+\end{lstlisting}
+
+Le contrôleur GraphQL est mince : il délègue au service et n'a aucune logique. Un résolveur d'exceptions
+traduit les erreurs en types GraphQL (\code{FORBIDDEN}, \code{NOT\_FOUND}, \code{BAD\_REQUEST}\ldots) avec le
+même principe : pas de détail interne. L'introspection GraphQL et l'outil GraphiQL sont \textbf{désactivés}
+par défaut ; seul le profil \code{dev} réactive l'introspection.
+
+La figure~\ref{fig:demarrage} montre que le point d'accès \code{/graphql} est bien publié au démarrage.
+
+\figc{03-demarrage-api}{Journal de démarrage : point d'accès GraphQL, port 8082, application démarrée}{fig:demarrage}

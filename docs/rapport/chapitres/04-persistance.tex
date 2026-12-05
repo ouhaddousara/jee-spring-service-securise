@@ -1,0 +1,31 @@
+\chapter{Persistance}\label{chap:persistance}
+
+\section{Un schéma versionné, vérifié et non modifié par Hibernate}
+Le schéma est décrit par des migrations \textbf{Flyway} : \code{V1} crée les cinq tables, \code{V2} sème les
+droits et les profils de départ. Hibernate est réglé sur \code{ddl-auto=validate} : au démarrage, il
+\emph{vérifie} que les entités correspondent au schéma et refuse de démarrer s'il y a un écart, mais il
+ne crée ni ne modifie jamais rien. Le schéma a ainsi une seule source de vérité, lisible et rejouable.
+
+\begin{decision}
+Pourquoi pas \code{ddl-auto=update} ? Parce qu'il masque les écarts entre le code et la base et ne
+sait pas renommer ni supprimer. Avec \code{validate}, une entité qui diverge du schéma se voit tout de suite,
+au démarrage, avec un message clair.
+\end{decision}
+
+Les tables obtenues sont celles de la figure~\ref{fig:tables} : les trois tables métier, les deux tables
+de jointure et la table d'historique de Flyway.
+
+\figpair{01-mvn-verify}{Fin du build Maven : 68 tests, aucun échec, \texttt{BUILD SUCCESS}}{fig:mvn}{02-base-tables}{Tables de la base \texttt{profils} après le démarrage de l'API}{fig:tables}
+
+\section{Entités}
+Les trois entités (\code{Utilisateur}, \code{Profil}, \code{Droit}) portent des contraintes d'unicité sur leur
+clé métier (nom d'utilisateur, e-mail, nom de profil, code de droit), posées aussi en base.
+Le mot de passe est stocké sous forme de \textbf{haché BCrypt} dans \code{mot\_de\_passe} ; la colonne mesure
+100 caractères pour accueillir les 60 du haché.
+
+\section{Repositories}
+Les trois interfaces étendent \code{JpaRepository}. Les requêtes qui lisent un utilisateur avec ses profils
+ou un profil avec ses droits déclarent un \code{@EntityGraph} : les associations sont chargées en une requête,
+ce qui évite le problème des requêtes en cascade (« N+1 »). L'option \code{open-in-view} est désactivée :
+aucune lecture paresseuse n'est possible hors de la couche service, donc aucune requête cachée ne
+part depuis la couche web.

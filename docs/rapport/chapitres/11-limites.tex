@@ -1,0 +1,20 @@
+\chapter{Limites assumées}\label{chap:limites}
+
+\begin{table}[htbp]\centering\small
+\caption{Limites connues et leur conséquence}\label{tab:limites}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+Limite & Conséquence & Pour la lever \\
+\midrule
+Jeton dans \code{sessionStorage} & Lisible par un script injecté (XSS) & Cookie \code{HttpOnly} + protection CSRF \\
+Pas de révocation des jetons & Un compte désactivé garde un jeton valide jusqu'à 30 minutes & Liste de révocation ou durée plus courte \\
+Compteur d'échecs en mémoire & Perdu au redémarrage, non partagé entre instances & Stockage partagé (base, cache) \\
+Clé HS256 partagée & Adaptée à un seul service ; la clé change à chaque lancement du script & Signature asymétrique, gestion de clés \\
+Pas de HTTPS & Les échanges sur \code{localhost} sont en clair & Terminaison TLS devant l'API en production \\
+CSRF désactivé & Correct sans cookie ; à revoir si le jeton passe en cookie & Réactiver avec jeton CSRF \\
+Pas de jeton de rafraîchissement & Reconnexion toutes les 30 minutes & Refresh token avec rotation \\
+Tests du frontend & Rapportés par l'assistant & \code{npx ng test --watch=false} \\
+Aucun audit externe & Aucune garantie de sécurité au-delà des tests écrits & Test d'intrusion \\
+\bottomrule
+\end{tabularx}
+\end{table}

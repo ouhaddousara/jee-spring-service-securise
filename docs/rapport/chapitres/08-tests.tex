@@ -1,0 +1,62 @@
+\chapter{Tests et recette}\label{chap:tests}
+
+\section{Tests automatisés du backend}
+La commande \code{mvn clean verify} a été exécutée. Sa sortie (figure~\ref{fig:mvn}) indique
+\textbf{\nbTests{} tests, 0 échec, 0 erreur, 0 ignoré}, et \code{BUILD SUCCESS} en 34,7~s. Les tests n'ont pas besoin
+de MySQL : les services sont testés avec des doubles, et la sécurité des URL avec un contexte web minimal.
+
+\begin{table}[htbp]\centering\small
+\caption{Répartition des tests du backend (décompte par lecture des sources ; total confirmé par Maven)}\label{tab:tests}
+\begin{tabularx}{\linewidth}{@{}lcX@{}}
+\toprule
+Classe de test & Tests & Ce qu'elle contrôle \\
+\midrule
+\code{SecurityRulesTest} & 18 & 401 sans jeton, 403 sans le droit, jeton expiré ou altéré, CORS (origine autorisée ou non), en-têtes \\
+\code{UtilisateurServiceImplTest} & 19 & Règles métier du tableau~\ref{tab:regles} côté utilisateurs, validation, doublons \\
+\code{ProfilServiceImplTest} & 11 & Profil ADMIN protégé, profil utilisé, unicité, droits inconnus \\
+\code{LoginAttemptServiceTest} & 7 & Blocage après 5 échecs, déblocage à l'échéance (horloge injectée) \\
+\code{TokenServiceTest} & 5 & Contenu du jeton, expiration, signature \\
+\code{ServiceSecurityContractTest} & 5 & Chaque méthode de service porte une annotation d'autorisation \\
+\code{GraphQlContractTest} & 3 & Schéma et contrôleur concordent ; aucun champ de mot de passe en sortie \\
+\midrule
+\textbf{Total} & \textbf{\nbTests} & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{decision}[Décision : des tests qui verrouillent les règles de sécurité]
+Deux tests ne vérifient pas un comportement mais un \emph{contrat} : l'un échoue si une méthode de service est
+ajoutée sans annotation d'autorisation, l'autre si un champ de mot de passe apparaît dans le schéma de sortie
+GraphQL. Une règle de sécurité oubliée casse alors le build au lieu de passer inaperçue.
+\end{decision}
+
+\section{Tests du frontend}
+Le frontend compte \nbTestsFront{} tests unitaires (Vitest) : session et expiration, intercepteur (le jeton n'est
+envoyé qu'à l'API, une 401 termine la session, sauf pour la connexion), gardes de route, client GraphQL.
+Ils ont été exécutés lors de la conception, dans l'environnement de l'assistant, et passent.
+
+\section{Recette dans le navigateur}
+Le tableau~\ref{tab:recette} distingue ce qui a été vu sur une capture de ce qui est seulement attendu.
+
+\begin{table}[htbp]\centering\small
+\caption{Protocole de recette et état}\label{tab:recette}
+\begin{tabularx}{\linewidth}{@{}clX@{}}
+\toprule
+\# & Scénario & État \\
+\midrule
+1 & Page de connexion & Capturé (fig.~\ref{fig:login}) \\
+2 & \code{admin} : « Mon compte » & Capturé (fig.~\ref{fig:accueil}) ; écart voir chapitre~\ref{chap:incidents} \\
+3 & Liste des utilisateurs (GraphQL) & Capturé (fig.~\ref{fig:utilisateurs}) \\
+4 & Création d'un utilisateur & Capturé : \code{test} apparaît avec le profil LECTEUR (fig.~\ref{fig:creation}) \\
+5 & Profils, ADMIN protégé & Capturé (fig.~\ref{fig:profils}) \\
+6 & \code{lecteur} : menu sans « Droits » & Capturé (fig.~\ref{fig:lecteur}) \\
+7 & Écran « Accès refusé » & Capturé (fig.~\ref{fig:refuse}) \\
+8 & Mauvais mot de passe : message générique & Capturé (fig.~\ref{fig:echec}) \\
+9 & \code{gestionnaire} : création sans choix de profils & Capturé (fig.~\ref{fig:gestionnaire}) \\
+10 & Blocage après 5 échecs & \emph{Non exécuté dans le navigateur} ; couvert par \code{LoginAttemptServiceTest} \\
+11 & Expiration du jeton après 30 minutes & \emph{Non exécuté} ; couvert par les tests du jeton et de l'intercepteur \\
+12 & Un gestionnaire tente d'agir sur \code{admin} & \emph{Non exécuté} dans l'interface ; couvert par \code{UtilisateurServiceImplTest} \\
+13 & Requêtes Postman (401 sans jeton, GraphQL) & Facultatif, non réalisé \\
+\bottomrule
+\end{tabularx}
+\end{table}

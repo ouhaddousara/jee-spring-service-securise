@@ -1,0 +1,44 @@
+\chapter{Incidents et écarts}\label{chap:incidents}
+Cette section ne contient que ce qui s'est réellement produit.
+
+\section{Incident : Node.js et NVM, un npm cassé}
+\textbf{Symptôme.} Au premier lancement du frontend, \code{npm} échouait avec
+\code{Class extends value undefined is not a constructor or null}.
+
+\textbf{Cause.} Le poste utilisait NVM pour Windows : \code{C:\textbackslash Program Files\textbackslash nodejs}
+était un lien symbolique vers le dossier \code{v24.14.0} de NVM. La mise à jour de Node par \code{winget} a
+écrit Node~26 \emph{à travers ce lien}, dans ce dossier : \code{node.exe} était en version 26.14.0 alors que
+les modules de l'ancien npm étaient restés autour. Le journal de npm désignait le module \code{minipass-flush}
+de cette installation mélangée. Les versions déclarées de \code{minipass-flush} et \code{minipass} étaient
+compatibles : c'est l'assemblage des fichiers, pas une dépendance du projet, qui était en cause.
+
+\textbf{Tentatives.} \code{nvm install 26.14.0} a échoué avec une erreur interne de NVM pour Windows 1.1.10
+(\code{panic: index out of range}) ; c'est un défaut de l'outil. NVM a donc été désinstallé, ce qui supprime
+aussi les versions qu'il gère. L'installation par \code{winget} a ensuite échoué avec le code 1603 ; le journal
+de l'installeur disait « A later version of Node.js is already installed » : Windows gardait l'enregistrement
+d'un Node.js 26.14.0 dont les fichiers avaient disparu. Il a fallu retirer cet enregistrement avant de
+réinstaller.
+
+\textbf{Résultat.} Node.js a été réinstallé proprement et le frontend a démarré (captures du chapitre~\ref{chap:frontend}).
+Le projet, le backend et la base n'ont jamais été touchés.
+
+\textbf{Leçon.} Ne mettre à jour Node qu'avec \emph{un seul} gestionnaire à la fois, et lire le chemin réel
+(\code{Get-Item} sur le dossier) avant de lancer un installeur.
+
+\section{Écart constaté : des « droits » \texttt{FACTOR\_*} affichés}
+\textbf{Constat.} Sur « Mon compte » (figures~\ref{fig:accueil} et~\ref{fig:lecteur}), la ligne « Droits
+effectifs » contient, en plus des vrais droits, \code{FACTOR\_PASSWORD} et \code{FACTOR\_BEARER}. Pour
+\code{lecteur}, on lit \code{FACTOR\_BEARER}, \code{FACTOR\_PASSWORD}, \code{PROFIL\_READ} et \code{USER\_READ}.
+
+\textbf{Explication (déduite du code et des captures, non vérifiée en décodant un jeton).} Spring Security~7
+ajoute à une authentification une autorité « facteur » : \code{FACTOR\_PASSWORD} après une connexion par mot
+de passe, \code{FACTOR\_BEARER} après une authentification par jeton. Mon code copie \emph{toutes} les autorités
+de l'authentification dans le jeton et dans la réponse de connexion, donc \code{FACTOR\_PASSWORD} est
+embarqué ; \code{FACTOR\_BEARER} s'y ajoute à chaque requête authentifiée par jeton.
+
+\textbf{Gravité.} Aucune règle d'autorisation ne s'appuie sur ces autorités : elles n'ouvrent aucun accès.
+L'effet est une pollution du jeton et un affichage trompeur dans l'interface (ce ne sont pas des droits).
+
+\textbf{État.} Écart laissé en l'état dans la version décrite par ce rapport, les captures 05 et 09 le montrant.
+Correction envisagée : ne reporter dans le jeton et dans « Mon compte » que les autorités \code{ROLE\_*} et les
+codes de droits, avec un test qui verrouille ce comportement.

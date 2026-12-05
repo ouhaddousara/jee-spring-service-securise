@@ -1,0 +1,22 @@
+\chapter{Exécution}\label{chap:annexe}
+Toutes les commandes se lancent depuis PowerShell, à la racine du dépôt cloné.
+
+\begin{lstlisting}[caption={Mise en route},label={lst:run}]
+# 1. database + dedicated user (passwords typed, masked)
+.\scripts\creer-base.ps1
+
+# 2. build and backend tests, first
+cd backend
+mvn clean verify
+cd ..
+
+# 3. terminal 1: API on http://localhost:8082
+.\scripts\lancer-backend.ps1
+
+# 4. terminal 2: Angular on http://localhost:4200
+.\scripts\lancer-frontend.ps1
+\end{lstlisting}
+
+Le script de l'API demande, en saisie masquée, le mot de passe MySQL de l'utilisateur de l'application, puis un
+mot de passe (12 caractères minimum) pour chacun des comptes \code{admin}, \code{gestionnaire} et
+\code{lecteur} ; un champ laissé vide ne crée pas le compte. Les deux terminaux doivent rester ouverts.
